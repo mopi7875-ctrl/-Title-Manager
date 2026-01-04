@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mopi TikTok Automation </title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.title-div:nth-child(odd){background:#e5e7eb}
+.title-div:nth-child(even){background:#d1d5db}
+
+.used-red{
+  background:#dc2626!important;
+  color:white;
+}
+
+@keyframes highlight{
+  0%{box-shadow:0 0 0 4px rgba(255,255,0,.9)}
+  100%{box-shadow:none}
+}
+.highlight-new{animation:highlight 1.5s ease-out}
+</style>
+</head>
+
+<body class="bg-gray-100 min-h-screen p-3">
+
+<div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg p-4">
+
+<!-- Back -->
+<div id="backArrow" class="hidden mb-3 text-blue-600 font-semibold cursor-pointer">
+← Back
+</div>
+
+<h1 class="text-xl sm:text-2xl font-bold text-center mb-4">
+Mopi TikTok Automation 
+</h1>
+
+<!-- Accounts -->
+<div id="accountContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+<button class="acc-btn" data-a="Muskan Khan">Muskan Khan</button>
+<button class="acc-btn" data-a="Aisha">Aisha</button>
+<button class="acc-btn" data-a="Maya Ali">Maya Ali</button>
+<button class="acc-btn" data-a="Mahira (priya)">Mahira (priya)</button>
+<button class="acc-btn" data-a="Dur e Fishan">Dur e Fishan</button>
+<button class="acc-btn" data-a="Sarah Khan">Sarah Khan</button>
+<button class="acc-btn col-span-2 sm:col-span-1" data-a="New User">New User</button>
+</div>
+
+<!-- Titles -->
+<div id="titleList" class="bg-gray-50 rounded-xl p-3 min-h-[200px] text-gray-500 text-center">
+Select an account
+</div>
+
+<!-- 🔥 RESPONSIVE ACTION BUTTONS -->
+<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+<button id="addTitleBtn"
+class="w-full py-3 rounded-xl bg-yellow-500 text-white font-semibold
+hover:bg-yellow-600 active:scale-95 transition-all shadow-md">
+➕ Add Title
+</button>
+
+<label for="fileUpload"
+class="w-full py-3 rounded-xl bg-green-600 text-white font-semibold
+flex items-center justify-center gap-2 cursor-pointer
+hover:bg-green-700 active:scale-95 transition-all shadow-md">
+⬆ Bulk Upload
+</label>
+
+<input type="file" id="fileUpload" hidden accept=".txt,.csv">
+
+</div>
+
+</div>
+
+<script>
+const STORAGE="tikTokTitlesFinal";
+let accounts=JSON.parse(localStorage.getItem(STORAGE))||{
+"Muskan Khan":[],"Aisha":[],"Maya Ali":[],
+"Mahira (priya)":[],"Dur e Fishan":[],
+"Sarah Khan":[],"New User":[]
+};
+let currentAccount=null;
+
+const titleList=document.getElementById("titleList");
+const backArrow=document.getElementById("backArrow");
+const accountContainer=document.getElementById("accountContainer");
+
+function save(){
+localStorage.setItem(STORAGE,JSON.stringify(accounts));
+}
+
+function render(account,highlight=[]){
+currentAccount=account;
+titleList.innerHTML="";
+accountContainer.classList.add("hidden");
+backArrow.classList.remove("hidden");
+
+if(!accounts[account].length){
+titleList.textContent="No titles yet";
+return;
+}
+
+accounts[account].forEach(item=>{
+const div=document.createElement("div");
+div.className="title-div flex items-center justify-between p-2 mb-2 rounded-lg";
+
+if(item.used)div.classList.add("used-red");
+if(highlight.includes(item.text))div.classList.add("highlight-new");
+
+const text=document.createElement("span");
+text.textContent=item.text;
+text.className="flex-1 text-sm sm:text-base cursor-pointer";
+if(item.used)text.classList.add("line-through","font-semibold");
+
+text.onclick=()=>navigator.clipboard.writeText(item.text);
+
+const cross=document.createElement("button");
+cross.textContent="✕";
+cross.className="ml-2 px-2 rounded bg-black/40 text-white text-sm";
+
+cross.onclick=()=>{
+if(!item.used){
+item.used=true;
+accounts[account]=accounts[account].filter(t=>t!==item);
+accounts[account].push(item);
+}else{
+accounts[account]=accounts[account].filter(t=>t!==item);
+}
+save();
+render(account);
+};
+
+div.append(text,cross);
+titleList.appendChild(div);
+});
+}
+
+document.querySelectorAll(".acc-btn").forEach(btn=>{
+btn.className="px-3 py-2 rounded-xl bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600 transition";
+btn.onclick=()=>render(btn.dataset.a);
+});
+
+backArrow.onclick=()=>{
+accountContainer.classList.remove("hidden");
+backArrow.classList.add("hidden");
+titleList.textContent="Select an account";
+};
+
+document.getElementById("addTitleBtn").onclick=()=>{
+if(!currentAccount)return alert("Select account first");
+const t=prompt("Enter title");
+if(t){
+accounts[currentAccount].push({text:t.trim(),used:false});
+save();
+render(currentAccount,[t.trim()]);
+}
+};
+
+document.getElementById("fileUpload").onchange=e=>{
+if(!currentAccount)return alert("Select account first");
+const file=e.target.files[0];
+if(!file)return;
+
+const reader=new FileReader();
+reader.onload=ev=>{
+const raw=ev.target.result.split(",").map(t=>t.trim()).filter(Boolean);
+const existing=accounts[currentAccount].map(t=>t.text);
+const added=[];
+raw.forEach(t=>{
+if(!existing.includes(t)){
+accounts[currentAccount].push({text:t,used:false});
+added.push(t);
+}
+});
+save();
+render(currentAccount,added);
+};
+reader.readAsText(file);
+e.target.value="";
+};
+</script>
+
+</body>
+</html>
